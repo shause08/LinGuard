@@ -30,7 +30,7 @@ chmod 600 "$LOG_FILE"
 
 # Installation du service systemd
 echo "[*] Installation du service systemd"
-cp rootguard.service "$SERVICE_FILE"
+cp linguard.service "$SERVICE_FILE"
 
 # Reload systemd
 echo "[*] Rechargement de systemd"
