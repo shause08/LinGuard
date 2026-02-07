@@ -1,0 +1,14 @@
+[Unit]
+Description=LinGuard Background Agent
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/LinGuard/agent.py
+Restart=always
+RestartSec=5
+User=root
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
