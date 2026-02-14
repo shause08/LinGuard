@@ -1,52 +1,61 @@
 #!/bin/bash
 set -e
 
-AGENT_NAME="LinGuard"
-INSTALL_DIR="/opt/$AGENT_NAME"
+AGENT_NAME="linguard"
+BASE_DIR="/opt/$AGENT_NAME"
+MODULE_DIR="$BASE_DIR/modules"
+CONFIG_DIR="$BASE_DIR/config"
+LOG_DIR="$BASE_DIR/logs"
+
 SERVICE_FILE="/etc/systemd/system/$AGENT_NAME.service"
-LOG_FILE="/var/log/$AGENT_NAME.log"
 
-echo "[*] Installation de $AGENT_NAME..."
+echo "[*] Installation de LinGuard..."
 
-# Vérification root
+# ---- Vérification root ----
 if [ "$EUID" -ne 0 ]; then
-  echo "[!] Ce script doit être lancé en root"
+  echo "[!] Lance ce script avec sudo"
   exit 1
 fi
 
-# Création dossier agent
-echo "[*] Création du dossier $INSTALL_DIR"
-mkdir -p "$INSTALL_DIR"
+# ---- Création arborescence ----
+echo "[*] Création des dossiers LinGuard..."
 
-# Copie des fichiers
-echo "[*] Copie de l'agent"
-cp agent.py "$INSTALL_DIR/"
-chmod +x "$INSTALL_DIR/agent.py"
+mkdir -p "$BASE_DIR"
+mkdir -p "$MODULE_DIR"
+mkdir -p "$CONFIG_DIR"
+mkdir -p "$LOG_DIR"
 
-# Log file
-echo "[*] Préparation du fichier de log"
-touch "$LOG_FILE"
-chmod 600 "$LOG_FILE"
+# ---- Installation des fichiers ----
+echo "[*] Copie des fichiers agent et modules..."
 
-# Installation du service systemd
-echo "[*] Installation du service systemd"
+cp agent.py "$BASE_DIR/"
+cp modules/netwatch.py "$MODULE_DIR/"
+cp config/blocklist.txt "$CONFIG_DIR/"
+cp logs/linguard.log "$LOG_DIR/"
+
+chmod +x "$BASE_DIR/agent.py"
+
+# ---- Permissions propres ----
+echo "[*] Application des permissions..."
+
+chown -R root:root "$BASE_DIR"
+chmod -R 750 "$BASE_DIR"
+chmod 640 "$LOG_DIR/linguard.log"
+
+# ---- Installation du service systemd ----
+echo "[*] Installation du service..."
+
 cp linguard.service "$SERVICE_FILE"
 
-# Reload systemd
-echo "[*] Rechargement de systemd"
 systemctl daemon-reexec
 systemctl daemon-reload
 
-# Activation au boot
-echo "[*] Activation du service"
 systemctl enable "$AGENT_NAME"
+systemctl restart "$AGENT_NAME"
 
-# Démarrage
-echo "[*] Démarrage du service"
-systemctl start "$AGENT_NAME"
-
-# Status
-echo "[*] Statut du service:"
+# ---- Vérification ----
+echo "[*] Statut du service :"
 systemctl status "$AGENT_NAME" --no-pager
 
-echo "[✔] Installation terminée avec succès"
+echo ""
+echo "[✔] LinGuard installé et actif"
